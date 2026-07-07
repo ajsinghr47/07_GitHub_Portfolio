@@ -1,45 +1,59 @@
 flowchart LR
-  subgraph Sources[Source Systems]
-    SQL[SQL Server\nDaily batch pull]
-    FTP[FTP Weather Files\nPull every 30 minutes]
-    SCADA[SCADA / Pump & Sensor Telemetry\nEvent-based stream]
-  end
+    subgraph Sources["Source Systems"]
+        Maximo["IBM Maximo"]
+        ClearSCADA["Schneider Electric ClearSCADA"]
+        Kalki["Kalki.io Data Hub"]
+        BoM["BoM"]
+    end
 
-  subgraph Ingestion[Ingestion Layer]
-    ADF[Azure Data Factory\nDaily SQL batch orchestration]
-    FTPJob[Databricks Batch Job\nFTP pull + file processing]
-    EH[Azure Event Hub\nSCADA event ingestion]
-  end
+    subgraph Landing["Data Landing Zone"]
+        EventHub["Azure Event Hub"]
+        DataFactory["Azure Data Factory"]
+    end
 
-  subgraph Landing[Landing / Raw Zone]
-    Storage[Azure Storage / ADLS\nRaw landing zone]
-  end
+    subgraph Governance["Data Governance"]
+        direction LR
 
-  subgraph Processing[Lakehouse Processing]
-    DBXEvent[Databricks Python Notebooks\nEvent-based processing jobs]
-    DBXBatch[Databricks Python Notebooks\nBatch processing jobs]
-    Bronze[Bronze Delta\nRaw validated data]
-    Silver[Silver Delta\nCleaned and conformed data]
-    Gold[Gold Delta\nBusiness-ready data products]
-  end
+        subgraph Bronze["Raw Data - Bronze Layer"]
+            Raw["Raw Data"]
+        end
 
-  subgraph Consumption[Consumption Layer]
-    ADX[Azure Data Explorer\nOperational analytics]
-    PBI[Power BI\nDashboards and reporting]
-    Users[Business Users\nSelf-service analytics]
-  end
+        subgraph Silver["Validated Data - Silver Layer"]
+            Validated["Validated Data"]
+        end
 
-  SCADA --> EH --> Storage --> DBXEvent --> Bronze
-  FTP --> FTPJob --> Storage
-  FTPJob --> DBXBatch --> Bronze
-  SQL --> ADF --> Storage
-  ADF --> DBXBatch
+        Analytics["Analytics Layer"]
 
-  Bronze --> Silver --> Gold
-  Gold --> ADX
-  Gold --> PBI --> Users
+        subgraph Gold["Aggregated Data - Gold Layer"]
+            Aggregated["Aggregated Data"]
+        end
+    end
 
-  Gov[Governance / Security / Monitoring\nRBAC • Key Vault • Lineage • Data Quality] --- Storage
-  Gov --- Bronze
-  Gov --- Silver
-  Gov --- Gold
+    subgraph Platform["Data Analytics Platform"]
+        TimeSeries["Time Series SCADA Data"]
+    end
+
+    SQL["Azure SQL<br/>DB Layer"]
+    Viz["Visualization Layer<br/>Reports / Dashboards"]
+    Users["Users"]
+
+    Maximo -- ODBC/API --> EventHub
+    ClearSCADA -- API --> EventHub
+    Kalki -- API --> EventHub
+    BoM -- SFTP --> DataFactory
+
+    EventHub -- Cold Path --> Raw
+    DataFactory --> Raw
+
+    EventHub -- Hot Path --> TimeSeries
+
+    Raw --> Validated
+    Validated --> Analytics
+    Validated --> Aggregated
+    Analytics --> Aggregated
+    Aggregated --> SQL
+    SQL --> Viz
+
+    Governance -. Data Outflow .-> Maximo
+    Users -. Non-IDP Reports .-> Platform
+    Users -. IDP Reports .-> Viz
