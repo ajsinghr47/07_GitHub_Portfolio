@@ -1,16 +1,28 @@
-flowchart LR
+flowchart TB
+
+    %% =========================
+    %% Source Systems
+    %% =========================
     subgraph Sources["Source Systems"]
-        Maximo["IBM Maximo"]
-        ClearSCADA["Schneider Electric ClearSCADA"]
-        Kalki["Kalki.io Data Hub"]
+        direction LR
         BoM["BoM"]
+        Maximo["IBM Maximo"]
+        ClearSCADA["Schneider Electric<br/>ClearSCADA"]
+        Kalki["Kalki.io Data Hub"]
     end
 
+    %% =========================
+    %% Data Landing Zone
+    %% =========================
     subgraph Landing["Data Landing Zone"]
+        direction LR
+        ADF["Azure Data Factory"]
         EventHub["Azure Event Hub"]
-        DataFactory["Azure Data Factory"]
     end
 
+    %% =========================
+    %% Data Governance / Lakehouse
+    %% =========================
     subgraph Governance["Data Governance"]
         direction LR
 
@@ -29,31 +41,57 @@ flowchart LR
         end
     end
 
-    subgraph Platform["Data Analytics Platform"]
+    %% =========================
+    %% Analytics and Reporting
+    %% =========================
+    subgraph AnalyticsPlatform["Data Analytics Platform"]
         TimeSeries["Time Series SCADA Data"]
     end
 
-    SQL["Azure SQL<br/>DB Layer"]
-    Viz["Visualization Layer<br/>Reports / Dashboards"]
+    subgraph Database["DB Layer"]
+        SQL["Azure SQL"]
+    end
+
+    subgraph Visualization["Visualization Layer"]
+        Reports["Reports / Dashboards"]
+    end
+
     Users["Users"]
 
+    %% =========================
+    %% Source to Landing
+    %% =========================
+    BoM -- SFTP --> ADF
     Maximo -- ODBC/API --> EventHub
     ClearSCADA -- API --> EventHub
     Kalki -- API --> EventHub
-    BoM -- SFTP --> DataFactory
 
+    %% =========================
+    %% Cold Path
+    %% =========================
+    ADF --> Raw
     EventHub -- Cold Path --> Raw
-    DataFactory --> Raw
-
-    EventHub -- Hot Path --> TimeSeries
 
     Raw --> Validated
     Validated --> Analytics
     Validated --> Aggregated
     Analytics --> Aggregated
-    Aggregated --> SQL
-    SQL --> Viz
 
+    %% =========================
+    %% Hot Path
+    %% =========================
+    EventHub -- Hot Path --> TimeSeries
+
+    %% =========================
+    %% Serving / Reports
+    %% =========================
+    Aggregated --> SQL
+    SQL --> Reports
+
+    Users -. Non-IDP Reports .-> AnalyticsPlatform
+    Users -. IDP Reports .-> Reports
+
+    %% =========================
+    %% Data Outflow
+    %% =========================
     Governance -. Data Outflow .-> Maximo
-    Users -. Non-IDP Reports .-> Platform
-    Users -. IDP Reports .-> Viz
