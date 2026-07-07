@@ -1,6 +1,6 @@
-# Ajay Singh - Enterprise Data Architecture Portfolio
+# Ajay Singh - Data Architecture Portfolio
 
-This repository contains consulting-oriented reference materials for enterprise data architecture, cloud data platform modernization, database migration, Lakehouse architecture, AI-ready data foundations, and architecture governance.
+This repository contains consulting-oriented reference materials for data architecture, cloud data platform modernization, database migration, Lakehouse architecture, AI-ready data foundations, and architecture governance.
 
 ## Key Sections
 
