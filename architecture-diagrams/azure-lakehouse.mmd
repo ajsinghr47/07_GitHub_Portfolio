@@ -1,0 +1,45 @@
+flowchart LR
+  subgraph Sources[Source Systems]
+    SQL[SQL Server\nDaily batch pull]
+    FTP[FTP Weather Files\nPull every 30 minutes]
+    SCADA[SCADA / Pump & Sensor Telemetry\nEvent-based stream]
+  end
+
+  subgraph Ingestion[Ingestion Layer]
+    ADF[Azure Data Factory\nDaily SQL batch orchestration]
+    FTPJob[Databricks Batch Job\nFTP pull + file processing]
+    EH[Azure Event Hub\nSCADA event ingestion]
+  end
+
+  subgraph Landing[Landing / Raw Zone]
+    Storage[Azure Storage / ADLS\nRaw landing zone]
+  end
+
+  subgraph Processing[Lakehouse Processing]
+    DBXEvent[Databricks Python Notebooks\nEvent-based processing jobs]
+    DBXBatch[Databricks Python Notebooks\nBatch processing jobs]
+    Bronze[Bronze Delta\nRaw validated data]
+    Silver[Silver Delta\nCleaned and conformed data]
+    Gold[Gold Delta\nBusiness-ready data products]
+  end
+
+  subgraph Consumption[Consumption Layer]
+    ADX[Azure Data Explorer\nOperational analytics]
+    PBI[Power BI\nDashboards and reporting]
+    Users[Business Users\nSelf-service analytics]
+  end
+
+  SCADA --> EH --> Storage --> DBXEvent --> Bronze
+  FTP --> FTPJob --> Storage
+  FTPJob --> DBXBatch --> Bronze
+  SQL --> ADF --> Storage
+  ADF --> DBXBatch
+
+  Bronze --> Silver --> Gold
+  Gold --> ADX
+  Gold --> PBI --> Users
+
+  Gov[Governance / Security / Monitoring\nRBAC • Key Vault • Lineage • Data Quality] --- Storage
+  Gov --- Bronze
+  Gov --- Silver
+  Gov --- Gold
